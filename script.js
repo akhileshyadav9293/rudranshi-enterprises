@@ -92,11 +92,67 @@ document.querySelectorAll(
 
 
 // ==========================================
+// INFINITE SERVICE MARQUEE
+// ==========================================
+
+const marquee = document.querySelector(".service-marquee");
+const marqueeTrack = document.querySelector(".marquee-track");
+
+function setupMarquee() {
+  if (!marquee || !marqueeTrack) return;
+
+  const seed = marqueeTrack.querySelector(".marquee-group");
+  if (!seed) return;
+
+  marqueeTrack.replaceChildren(seed);
+
+  const minWidth = Math.max(marquee.offsetWidth, window.innerWidth) + 48;
+  while (marqueeTrack.scrollWidth < minWidth) {
+    const clone = seed.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    marqueeTrack.appendChild(clone);
+  }
+
+  const filledGroups = [...marqueeTrack.children];
+  filledGroups.forEach(group => {
+    const clone = group.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    marqueeTrack.appendChild(clone);
+  });
+
+  marqueeTrack.style.setProperty("--marquee-distance", `${marqueeTrack.scrollWidth / 2}px`);
+}
+
+setupMarquee();
+window.addEventListener("resize", setupMarquee);
+window.addEventListener("load", setupMarquee);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(setupMarquee);
+}
+
+
+// ==========================================
+// STICKY HEADER STATE
+// ==========================================
+
+const siteTop = document.getElementById("site-top");
+
+if (siteTop) {
+  const toggleStickyHeader = () => {
+    siteTop.classList.toggle("is-scrolled", window.scrollY > 12);
+  };
+
+  window.addEventListener("scroll", toggleStickyHeader, { passive: true });
+  toggleStickyHeader();
+}
+
+
+// ==========================================
 // SCROLL REVEAL ANIMATIONS
 // ==========================================
 
 const revealItems = document.querySelectorAll(
-  ".service-card, .about-copy, .about-visual, .contact-grid > div, .review-card, .reviews-summary, .footer-map-wrap"
+  ".reveal, .service-card, .about-copy, .about-visual, .contact-grid > div, .review-card, .reviews-summary, .footer-map-wrap, .footer-row, .hero-bottom"
 );
 
 if ("IntersectionObserver" in window) {
@@ -133,6 +189,49 @@ if ("IntersectionObserver" in window) {
     item.classList.add("is-visible");
   });
 
+}
+
+
+// ==========================================
+// RESPONSIVE FOOTER MAP
+// ==========================================
+
+const footerMapCard = document.querySelector(".footer-map-card");
+const footerMap = document.querySelector(".footer-map");
+const footerMapSrc = footerMap ? footerMap.getAttribute("data-src") : "";
+let footerMapSize = "";
+let footerMapTimer = 0;
+
+function fitFooterMap() {
+  if (!footerMapCard || !footerMap || !footerMapSrc) return;
+
+  const rect = footerMapCard.getBoundingClientRect();
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
+  if (!width || !height) return;
+
+  footerMap.style.width = `${width}px`;
+  footerMap.style.height = `${height}px`;
+  footerMap.setAttribute("width", String(width));
+  footerMap.setAttribute("height", String(height));
+
+  const nextSize = `${width}x${height}`;
+  if (nextSize === footerMapSize && footerMap.getAttribute("src")) return;
+
+  footerMapSize = nextSize;
+  window.clearTimeout(footerMapTimer);
+  footerMapTimer = window.setTimeout(() => {
+    footerMap.src = footerMapSrc;
+  }, 80);
+}
+
+fitFooterMap();
+window.addEventListener("resize", fitFooterMap);
+window.addEventListener("orientationchange", fitFooterMap);
+window.addEventListener("load", fitFooterMap);
+
+if ("ResizeObserver" in window && footerMapCard) {
+  new ResizeObserver(fitFooterMap).observe(footerMapCard);
 }
 
 
